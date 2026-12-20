@@ -1,0 +1,76 @@
+buildscript {
+    configurations.classpath {
+        resolutionStrategy.cacheChangingModulesFor 0, 'seconds'
+    }
+}
+
+plugins {
+    id 'dev.architectury.loom' version '1.13.469' apply false
+    id 'architectury-plugin' version '3.5.169' apply false
+}
+
+ext {
+    // 版本常量 —— port/1.21.3: 两个模块统一到 MC 1.21.3
+    // (fabric/build.gradle 从这些变量取值, 不再各自硬编码)
+    minecraftVersion = "1.21.3"
+
+    // Fabric
+    fabricLoaderVersion = "0.19.3"
+    fabricApiVersion = "0.114.1+1.21.3"
+    yarnMappings = "1.21.3+build.2"
+
+    // NeoForge —— 21.3.x 是 MC 1.21.3 的对应线, 21.3.97 = maven-metadata 里最高的 21.3 稳定版
+    neoforgeVersion = "21.3.97"
+
+    // Architectury —— 14.0.x 是 1.21.2/1.21.3 一代 (13.x=1.21.1, 15.x=1.21.4)
+    architecturyVersion = "14.0.4"
+
+    // Mod
+    // 1.0.0: 版本号统一 —— 本处 (jar 名) 与 fabric.mod.json / neoforge.mods.toml /
+    //   ChunkPilot.VERSION 四处必须一致, 且都不再带 -alpha 后缀。
+    modVersion = "1.0.1"  // v0.10.6: 发送器 k 默认 0.15->0.6 (近前方优先, 前方集中度 0.410->0.674, mspt 更优)
+    modGroup = "com.chunkpilot"
+    modId = "chunkpilot"
+}
+
+subprojects {
+    apply plugin: 'java'
+    // 2026-08-01: fabric 用官方 fabric-loom-remap, 不用 architectury loom/plugin
+    if (project.name != 'fabric') {
+        apply plugin: 'dev.architectury.loom'
+        // 2026-09-24: 不再应用 'architectury-plugin' —— 它只服务 @ExpectPlatform 代码生成与本项目零使用的
+        //   platformPackage 设置; 实测 :common:test / :neoforge:build 在移除后仍通过。
+        //   (dev.architectury.loom 仍保留: 它是 common/neoforge 实际使用的 loom 实现。)
+    }
+
+    java {
+        toolchain {
+            languageVersion = JavaLanguageVersion.of(21)
+        }
+    }
+
+    if (project.name != 'fabric') {
+        loom {
+            silentMojangMappingsLicense()
+        }
+    }
+
+    // 2026-08-01: minecraft dependency 由各子项目自己设 (fabric 1.21.2, neoforge 1.21.1 不同)
+    // 不在这里注入, 各子项目 build.gradle 自己声明
+
+    repositories {
+        mavenCentral()
+        maven { url "https://maven.fabricmc.net/" }
+        maven { url "https://maven.architectury.dev/" }
+        maven { url "https://repo.papermc.io/repository/maven-public/" }
+        maven { url "https://maven.minecraftforge.net/" }
+        maven { url "https://maven.parchmentmc.org/" }
+    }
+
+    group = modGroup
+    version = modVersion
+
+    tasks.withType(JavaCompile).configureEach {
+        options.encoding = 'UTF-8'
+    }
+}

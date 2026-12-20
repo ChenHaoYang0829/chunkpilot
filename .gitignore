@@ -1,0 +1,22 @@
+# 构建产物
+build/
+.gradle/
+gradle-*.zip
+*.class
+*.jar
+
+# 运行目录（世界/日志）
+run/
+fabric/run/
+neoforge/run/
+common/run/
+
+# 本地构建依赖（需要自行准备，见 README）
+.local-maven-repo/
+
+# IDE
+.idea/
+*.iml
+.vscode/
+logs/
+*.log.gz
